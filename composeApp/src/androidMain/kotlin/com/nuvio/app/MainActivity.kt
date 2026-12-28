@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
@@ -106,7 +107,10 @@ import kotlinx.coroutines.launch
 
 open class MainActivity : AppCompatActivity() {
     private val startupScope = MainScope()
-    private var contentReady = false
+    private var contentShown = false
+    private var intentsReady = false
+    private var launchAnimationLoading = false
+    private val onLaunchAnimationLoading: (Boolean) -> Unit = { launchAnimationLoading = it }
 
     private fun applyEdgeToEdge() {
         enableEdgeToEdge(
@@ -214,38 +218,50 @@ open class MainActivity : AppCompatActivity() {
         PlatformLocalAccountDataCleaner.initialize(applicationContext)
         EpisodeReleaseNotificationPlatform.initialize(applicationContext)
         EpisodeReleaseNotificationPlatform.bindActivity(this)
-        splashScreen.setKeepOnScreenCondition { !contentReady }
+        splashScreen.setKeepOnScreenCondition { !contentShown || launchAnimationLoading }
         splashScreen.setOnExitAnimationListener {
             it.remove()
             applyEdgeToEdge()
         }
 
+        StartupPreloader.begin()
         if (StartupPreloader.isComplete) {
+            acceptIntents()
             showContent()
         } else {
+            val restoring = savedInstanceState != null
+            if (!restoring) showContent()
             startupScope.launch {
                 StartupPreloader.awaitReady()
-                if (!isFinishing && !isDestroyed) showContent()
+                if (isFinishing || isDestroyed) return@launch
+                acceptIntents()
+                if (restoring) showContent()
             }
         }
     }
 
-    private fun showContent() {
+    private fun acceptIntents() {
+        intentsReady = true
         handleIncomingAppIntent(intent)
+    }
+
+    private fun showContent() {
         setContent {
             val sheetBackdropSource = rememberNuvioBackdrop()
             val sheetBackdrop = remember(sheetBackdropSource) { NuvioSheetBackdrop(sheetBackdropSource) }
-            NuvioSheetBackdropHost(sheetBackdrop = sheetBackdrop) {
-                App()
+            CompositionLocalProvider(LocalLaunchAnimationLoading provides onLaunchAnimationLoading) {
+                NuvioSheetBackdropHost(sheetBackdrop = sheetBackdrop) {
+                    App()
+                }
             }
         }
-        contentReady = true
+        contentShown = true
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (contentReady) handleIncomingAppIntent(intent)
+        if (intentsReady) handleIncomingAppIntent(intent)
     }
 
     override fun onUserLeaveHint() {
