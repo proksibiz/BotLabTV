@@ -50,10 +50,15 @@ jobs:
           cargo install cargo-ndk --locked
 
       - name: Build full release APKs
+        env:
+          GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError"
+          NUVIO_GRADLE_JVMARGS: "-Xmx2048m -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+          NUVIO_KOTLIN_NATIVE_JVMARGS: "-Xmx2048m -XX:+UseG1GC"
+          KOTLIN_DAEMON_JVMARGS: "-Xmx1024m"
         run: |
           ARGS=""
           if [ -n "${{ inputs.version }}" ]; then ARGS="-Pnuvio.app.versionName=${{ inputs.version }}"; fi
-          ./gradlew :androidApp:assembleFullRelease ${ARGS} --stacktrace
+          ./gradlew :androidApp:assembleFullRelease ${ARGS} --stacktrace --no-daemon
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
