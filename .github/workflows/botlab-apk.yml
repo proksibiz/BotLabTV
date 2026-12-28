@@ -37,12 +37,12 @@ jobs:
         run: |
           # Secrets-based signing takes priority; falls back to the repo keystore
           # (ponytail: repo keystore is public like the GPL source — move to secrets for store release)
-          if [ -n "${ secrets.BOTLAB_TV_KEYSTORE_BASE64 }" ]; then
-            KS="${ runner.temp }/botlab-tv.jks"
-            printf '%s' "${ secrets.BOTLAB_TV_KEYSTORE_BASE64 }" | base64 --decode > "$KS"
-            KS_PASS="${ secrets.BOTLAB_TV_STORE_PASSWORD }"
-            KA="${ secrets.BOTLAB_TV_KEY_ALIAS }"
-            KP="${ secrets.BOTLAB_TV_KEY_PASSWORD }"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            KS="$RUNNER_TEMP/botlab-tv.jks"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KS"
+            KS_PASS="$RELEASE_STORE_PASSWORD"
+            KA="$RELEASE_KEY_ALIAS"
+            KP="$RELEASE_KEY_PASSWORD"
           else
             KS="ci/botlab-tv.jks"
             KS_PASS="OpSBJB_mrIhR3bWTVDGtV0Y8"
@@ -54,7 +54,7 @@ jobs:
           NUVIO_RELEASE_STORE_PASSWORD=$KS_PASS
           NUVIO_RELEASE_KEY_ALIAS=$KA
           NUVIO_RELEASE_KEY_PASSWORD=$KP
-          sdk.dir=${ env.ANDROID_HOME }
+          sdk.dir=$ANDROID_HOME
           EOF
 
       - name: Set up Rust for native build
