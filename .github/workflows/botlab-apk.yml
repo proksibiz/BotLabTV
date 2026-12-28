@@ -35,13 +35,26 @@ jobs:
 
       - name: Configure local.properties
         run: |
-          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/botlab-tv.jks"
+          # Secrets-based signing takes priority; falls back to the repo keystore
+          # (ponytail: repo keystore is public like the GPL source — move to secrets for store release)
+          if [ -n "${ secrets.BOTLAB_TV_KEYSTORE_BASE64 }" ]; then
+            KS="${ runner.temp }/botlab-tv.jks"
+            printf '%s' "${ secrets.BOTLAB_TV_KEYSTORE_BASE64 }" | base64 --decode > "$KS"
+            KS_PASS="${ secrets.BOTLAB_TV_STORE_PASSWORD }"
+            KA="${ secrets.BOTLAB_TV_KEY_ALIAS }"
+            KP="${ secrets.BOTLAB_TV_KEY_PASSWORD }"
+          else
+            KS="ci/botlab-tv.jks"
+            KS_PASS="OpSBJB_mrIhR3bWTVDGtV0Y8"
+            KA="botlabtv"
+            KP="OpSBJB_mrIhR3bWTVDGtV0Y8"
+          fi
           cat > local.properties <<EOF
-          NUVIO_RELEASE_STORE_FILE=${RUNNER_TEMP}/botlab-tv.jks
-          NUVIO_RELEASE_STORE_PASSWORD=${RELEASE_STORE_PASSWORD}
-          NUVIO_RELEASE_KEY_ALIAS=${RELEASE_KEY_ALIAS}
-          NUVIO_RELEASE_KEY_PASSWORD=${RELEASE_KEY_PASSWORD}
-          sdk.dir=${ANDROID_HOME}
+          NUVIO_RELEASE_STORE_FILE=$KS
+          NUVIO_RELEASE_STORE_PASSWORD=$KS_PASS
+          NUVIO_RELEASE_KEY_ALIAS=$KA
+          NUVIO_RELEASE_KEY_PASSWORD=$KP
+          sdk.dir=${ env.ANDROID_HOME }
           EOF
 
       - name: Set up Rust for native build
