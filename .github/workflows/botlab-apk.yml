@@ -1,0 +1,65 @@
+name: BotLab TV APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name override (empty = Version.xcconfig)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.BOTLAB_TV_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.BOTLAB_TV_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.BOTLAB_TV_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.BOTLAB_TV_KEY_PASSWORD }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure local.properties
+        run: |
+          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/botlab-tv.jks"
+          cat > local.properties <<EOF
+          NUVIO_RELEASE_STORE_FILE=${RUNNER_TEMP}/botlab-tv.jks
+          NUVIO_RELEASE_STORE_PASSWORD=${RELEASE_STORE_PASSWORD}
+          NUVIO_RELEASE_KEY_ALIAS=${RELEASE_KEY_ALIAS}
+          NUVIO_RELEASE_KEY_PASSWORD=${RELEASE_KEY_PASSWORD}
+          sdk.dir=${ANDROID_HOME}
+          EOF
+
+      - name: Set up Rust for native build
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          cargo install cargo-ndk --locked
+
+      - name: Build full release APKs
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.version }}" ]; then ARGS="-Pnuvio.app.versionName=${{ inputs.version }}"; fi
+          ./gradlew :androidApp:assembleFullRelease ${ARGS} --stacktrace
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: botlab-tv-apk
+          path: androidApp/build/outputs/apk/full/release/*.apk
+          if-no-files-found: error
