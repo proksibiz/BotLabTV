@@ -15,6 +15,7 @@ internal const val PlayerMaxVolumeBoost = 2f
 internal const val PlayerVerticalGestureTouchSlopMultiplier = 3f
 internal const val PlayerVerticalGestureMinHeightFraction = 0.06f
 internal const val PlayerVerticalGestureDominanceRatio = 1.2f
+internal const val PlayerSwipeNextEpisodeMinHeightFraction = 0.12f
 internal const val PlayerHorizontalGestureTouchSlopMultiplier = 3f
 internal const val PlayerHorizontalGestureDominanceRatio = 1.2f
 internal const val PlayerSeekProgressSyncDebounceMs = 700L
@@ -79,6 +80,7 @@ internal enum class PlayerGestureMode {
     HorizontalSeek,
     Brightness,
     Volume,
+    SwipeNextEpisode,
 }
 
 internal data class PlayerAccumulatedSeekState(

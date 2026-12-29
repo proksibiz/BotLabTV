@@ -33,6 +33,7 @@ internal data class PlayerSurfaceGestureCallbacks(
     val currentPositionMs: State<Long>,
     val currentDurationMs: State<Long>,
     val commitHorizontalSeek: State<(Long) -> Unit>,
+    val onSwipeNextEpisode: State<() -> Unit>,
 )
 
 internal fun PlayerScreenRuntime.showGestureFeedback(feedback: GestureFeedbackState) {
@@ -456,6 +457,11 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
         playerControlsLocked = rememberUpdatedState(playerControlsLocked),
         currentPositionMs = remember(this) { derivedStateOf { playbackSnapshot.positionMs.coerceAtLeast(0L) } },
         currentDurationMs = remember(this) { derivedStateOf { playbackSnapshot.durationMs } },
+        onSwipeNextEpisode = rememberUpdatedState {
+            if (nextEpisodeInfo?.hasAired == true && !nextEpisodeAutoPlaySearching && nextEpisodeAutoPlayCountdown == null) {
+                if (!partyBlocksControl()) playNextEpisode()
+            }
+        },
         commitHorizontalSeek = rememberUpdatedState { requestedPositionMs: Long ->
             val targetPositionMs = if (isPartyControlLocked) {
                 ownSeekTarget(requestedPositionMs) ?: return@rememberUpdatedState

@@ -300,6 +300,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 clearLiveGestureFeedbackState = gestureCallbacks.clearLiveGestureFeedback,
                 revealLockedOverlayState = gestureCallbacks.revealLockedOverlay,
                 commitHorizontalSeekState = gestureCallbacks.commitHorizontalSeek,
+                onSwipeNextEpisodeState = gestureCallbacks.onSwipeNextEpisode,
             )
             .playerSurfacePinchGestures(
                 playbackGesturesEnabled = playbackGesturesEnabled,

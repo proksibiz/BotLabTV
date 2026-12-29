@@ -65,6 +65,7 @@ internal fun Modifier.playerSurfaceDragGestures(
     clearLiveGestureFeedbackState: State<() -> Unit>,
     revealLockedOverlayState: State<() -> Unit>,
     commitHorizontalSeekState: State<(Long) -> Unit>,
+    onSwipeNextEpisodeState: State<() -> Unit>? = null,
 ): Modifier =
     pointerInput(
         gestureController,
@@ -175,6 +176,13 @@ internal fun Modifier.playerSurfaceDragGestures(
                             PlayerGestureMode.Volume
                         }
 
+                        /* center swipes up (vertical, upward) = next episode — one-hand short drama nav */
+                        verticalDominant && region == null && !isInSideGestureSystemEdge &&
+                            totalDy < 0f && onSwipeNextEpisodeState != null -> {
+                            verticalGestureActivationDy = totalDy
+                            PlayerGestureMode.SwipeNextEpisode
+                        }
+
                         else -> null
                     }
 
@@ -222,6 +230,8 @@ internal fun Modifier.playerSurfaceDragGestures(
                             ?.let(showBrightnessFeedbackState.value)
                     }
 
+                    PlayerGestureMode.SwipeNextEpisode -> Unit
+
                     PlayerGestureMode.Volume -> {
                         val activeTotalDy = totalDy - verticalGestureActivationDy
                         val gestureDeltaFraction =
@@ -252,6 +262,12 @@ internal fun Modifier.playerSurfaceDragGestures(
             if (interruptedByPinch) {
                 if (gestureMode == PlayerGestureMode.HorizontalSeek) clearLiveGestureFeedbackState.value()
                 return@awaitEachGesture
+            }
+
+            if (gestureMode == PlayerGestureMode.SwipeNextEpisode &&
+                totalDy <= -height * PlayerSwipeNextEpisodeMinHeightFraction
+            ) {
+                onSwipeNextEpisodeState?.value?.invoke()
             }
 
             if (gestureMode == PlayerGestureMode.HorizontalSeek && !isHoldToSpeedGestureActiveState.value) {
