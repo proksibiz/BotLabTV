@@ -312,6 +312,15 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         val playerSurfaceSourceUrl = if (isP2pPlaybackActive) p2pResolvedSourceUrl else activePlaybackSourceUrl
         val playbackKey = activePlaybackKey
         val initialPositionRequestKey = currentInitialPositionRequestKey()
+        /* short drama + any vertical video default to portrait; landscape videos stay landscape */
+        val portraitVideo = playbackSnapshot.videoWidth > 0 && playbackSnapshot.videoHeight > playbackSnapshot.videoWidth
+        val isShortGenre = playerMeta?.genres?.any { it.equals("Shorts", ignoreCase = true) || it.equals("Short", ignoreCase = true) } == true
+        LaunchedEffect(playbackKey, isShortGenre, playbackSnapshot.videoWidth, playbackSnapshot.videoHeight) {
+            when {
+                isShortGenre -> PlayerOrientationPreference.applyAutoPortrait(true)
+                playbackSnapshot.videoWidth > 0 -> PlayerOrientationPreference.applyAutoPortrait(portraitVideo)
+            }
+        }
 
         val resolvedAutoEngineState = remember(sourcePlaybackKey) {
             mutableStateOf<AndroidPlaybackEngine?>(null)

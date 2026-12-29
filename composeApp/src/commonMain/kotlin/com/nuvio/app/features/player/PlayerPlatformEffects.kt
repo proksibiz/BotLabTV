@@ -23,13 +23,21 @@ data class PlayerAudioLevel(
 object PlayerOrientationPreference {
     private val _portrait = MutableStateFlow(false)
     val portrait: StateFlow<Boolean> = _portrait.asStateFlow()
+    private var userToggled = false
 
     fun toggle() {
+        userToggled = true
         _portrait.value = !_portrait.value
+    }
+
+    /** Portrait by default for vertical videos (short dramas); a manual toggle wins until reset. */
+    fun applyAutoPortrait(isPortraitVideo: Boolean) {
+        if (!userToggled) _portrait.value = isPortraitVideo
     }
 
     internal fun reset() {
         _portrait.value = false
+        userToggled = false
     }
 }
 
