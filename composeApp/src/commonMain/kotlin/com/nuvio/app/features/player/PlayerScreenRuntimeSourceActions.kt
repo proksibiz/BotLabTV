@@ -709,8 +709,11 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
             ))
     if (!isCurrentRequest()) return
     nextEpisodeAutoPlayAutomatic = automatic
+    // Short-drama swipe: jump straight in — the player must start without further taps.
+    shouldPlay = true
 
     scope.launchPlayerNextEpisodeAutoPlay(
+        swipeTriggered = !automatic,
         previousJob = nextEpisodeAutoPlayJob,
         nextEpisodeInfo = nextEpisodeInfo,
         allEpisodes = playerMetaVideos,
@@ -738,8 +741,16 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
                 showEpisodesPanel = true
             }
         },
-        onSearchingChanged = {
-            if (playbackKey == activePlaybackKey) nextEpisodeAutoPlaySearching = it
+        onSearchingChanged = { searching ->
+            if (playbackKey == activePlaybackKey) {
+                nextEpisodeAutoPlaySearching = searching
+                // A swipe starts the search mid-episode; hide the end-of-episode card so the
+                // end-of-episode autoplay doesn't double-fire over the swiped episode.
+                if (searching && !automatic) {
+                    nextEpisodeCardDismissed = true
+                    showNextEpisodeCard = false
+                }
+            }
         },
         onSourceNameChanged = {
             if (playbackKey == activePlaybackKey) nextEpisodeAutoPlaySourceName = it

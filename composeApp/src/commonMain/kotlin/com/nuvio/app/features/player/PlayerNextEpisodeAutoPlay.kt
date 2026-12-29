@@ -72,6 +72,9 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     )
 }
 
+/** A swiped next episode waits at most this long for a source before falling back. */
+internal const val SWIPE_NEXT_EPISODE_WAIT_MS = 5_000L
+
 internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
     nextEpisodeAutoPlayJob?.cancel()
     nextEpisodeAutoPlayJob = null
@@ -82,6 +85,7 @@ internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
 }
 
 internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
+    swipeTriggered: Boolean = false,
     previousJob: Job?,
     nextEpisodeInfo: NextEpisodeInfo?,
     allEpisodes: List<MetaVideo>,
@@ -191,7 +195,8 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         )
 
         val smartSettings = SmartStreamSettingsRepository.state.value
-        if (effectiveMode == StreamAutoPlayMode.MANUAL && !smartSettings.autoPlay) {
+        // Short-drama swipe: never bounce to manual source picking — pick the first stream.
+        if (effectiveMode == StreamAutoPlayMode.MANUAL && !smartSettings.autoPlay && !swipeTriggered) {
             onSearchingChanged(false)
             onNextEpisodeCardVisibleChanged(false)
             onManualSelectionRequired(nextVideo)
@@ -331,11 +336,13 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
 
         val timeoutMs = timeoutSeconds * 1_000L
         val isBoundedTimeout = timeoutSeconds in 1..30
+        // Swiped next episode: the user is waiting, so cap the search wait hard.
+        val effectiveTimeoutMs = if (swipeTriggered) minOf(timeoutMs, SWIPE_NEXT_EPISODE_WAIT_MS) else timeoutMs
 
         if (isBoundedTimeout) {
             // If streams are already cached (preload), autoSelectSettled
             // completes immediately. Don't wait the full timeout in that case.
-            val settled = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { autoSelectSettled.await() }
+            val settled = kotlinx.coroutines.withTimeoutOrNull(effectiveTimeoutMs) { autoSelectSettled.await() }
             if (settled == null) {
                 timeoutElapsed = true
                 holdForWatchedAddon = false
@@ -352,7 +359,9 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
             if (!autoSelectTriggered && !holdForWatchedAddon) {
                 tryFinalSelect(PlayerStreamsRepository.episodeStreamsState.value.groups)?.let(::selectStream)
             }
-            val completed = withTimeoutOrNull(NEXT_EPISODE_HARD_TIMEOUT_MS) { autoSelectSettled.await() }
+            val completed = withTimeoutOrNull(
+                if (swipeTriggered) SWIPE_NEXT_EPISODE_WAIT_MS else NEXT_EPISODE_HARD_TIMEOUT_MS,
+            ) { autoSelectSettled.await() }
             innerJob.cancel()
             if (completed == null && !autoSelectTriggered) {
                 selectedStream = tryFinalSelect(PlayerStreamsRepository.episodeStreamsState.value.groups)
@@ -406,9 +415,13 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         onSearchingChanged(false)
         if (selected != null) {
             onSourceNameChanged((selected.name?.takeIf { it.isNotBlank() } ?: selected.addonName).trim())
-            for (i in 3 downTo 1) {
-                onCountdownChanged(i)
-                delay(1000)
+            // ponytail: only the natural end-of-episode flow gets the 3-2-1 lead-in;
+            // a swipe (or manual Next) jumps straight into the next episode.
+            if (!swipeTriggered) {
+                for (i in 3 downTo 1) {
+                    onCountdownChanged(i)
+                    delay(1000)
+                }
             }
             onEpisodeStreamSelected(selected, nextVideo, resolveRun.tried)
             onNextEpisodeCardVisibleChanged(false)
