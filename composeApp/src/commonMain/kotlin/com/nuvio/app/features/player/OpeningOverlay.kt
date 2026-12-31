@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,6 +106,8 @@ internal fun OpeningOverlay(
             contentDescription = stringResource(Res.string.compose_player_close),
         )
 
+        val overlayMaxWidth = maxWidth
+        val overlayMaxHeight = maxHeight
         val targetProgress = progress?.coerceIn(0f, 1f)
         val animatedProgress by animateFloatAsState(
             targetValue = targetProgress ?: 0f,
@@ -124,7 +127,7 @@ internal fun OpeningOverlay(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    val videoSize = minOf(250.dp, maxWidth * 0.52f, maxHeight * 0.40f)
+                    val videoSize = minOf(250.dp, overlayMaxWidth * 0.52f, overlayMaxHeight * 0.40f)
                         .coerceAtLeast(140.dp)
                     BotLabLoadingAnimation(
                         modifier = Modifier
