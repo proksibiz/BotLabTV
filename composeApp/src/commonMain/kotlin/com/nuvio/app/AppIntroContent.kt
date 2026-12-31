@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.nuvio.app.core.ui.nuvio
-import com.nuvio.app.features.settings.AppIconRepository
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.settings.AppIconRepository
 
 internal const val AppIntroMinDurationMs = 1300L
 internal const val AppLaunchIntroMaxDurationMs = 5000L
@@ -47,6 +47,6 @@ internal fun AppIntroContent(
             .background(MaterialTheme.nuvio.colors.background),
         contentAlignment = Alignment.Center,
     ) {
-        BotLabIntroBrand()
+        BotLabIntroLottieHold()
     }
 }
