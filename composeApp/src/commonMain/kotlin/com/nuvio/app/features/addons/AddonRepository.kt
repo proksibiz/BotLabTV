@@ -2,6 +2,7 @@ package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.logging.InAppLogger
+import com.nuvio.app.features.livetv.BotLabLiveAutoSync
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -177,6 +178,7 @@ object AddonRepository {
         _uiState.value.addons.filter { it.enabled && it.manifest == null }.forEach {
             refreshAddon(it.manifestUrl)
         }
+        BotLabLiveAutoSync.scheduleSync()
     }
 
     suspend fun awaitManifestsLoaded() {
@@ -259,6 +261,7 @@ object AddonRepository {
                 else -> {
                     _uiState.update { it.copy(addons = it.addons + ManagedAddon(url, manifest)) }
                     edited(AddonEdit.Install(url, manifest.name))
+                    BotLabLiveAutoSync.scheduleSync()
                     InAppLogger.info("Addons/Repository", "addAddon success name=${manifest.name} url=${InAppLogger.redactUrl(url)}")
                     return AddAddonResult.Success(manifest)
                 }
@@ -274,6 +277,7 @@ object AddonRepository {
         }
         InAppLogger.info("Addons/Repository", "removeAddon url=${InAppLogger.redactUrl(manifestUrl)}")
         edited(AddonEdit.Remove(manifestUrl))
+        BotLabLiveAutoSync.scheduleSync()
     }
 
     fun moveAddon(fromIndex: Int, toIndex: Int): Boolean = synchronized(stateLock) {
@@ -302,6 +306,7 @@ object AddonRepository {
         }
         InAppLogger.info("Addons/Repository", "setAddonEnabled enabled=$enabled url=${InAppLogger.redactUrl(manifestUrl)}")
         edited(AddonEdit.SetEnabled(manifestUrl, enabled))
+        BotLabLiveAutoSync.scheduleSync()
         if (enabled && existing.manifest == null && !existing.isRefreshing) refreshAddon(manifestUrl)
     }
 
