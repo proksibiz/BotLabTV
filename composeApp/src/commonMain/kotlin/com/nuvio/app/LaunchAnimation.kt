@@ -24,7 +24,6 @@ import io.github.alexzhirkevich.compottie.rememberLottieComposition
 import io.github.alexzhirkevich.compottie.rememberLottiePainter
 import kotlinx.coroutines.flow.first
 import nuvio.composeapp.generated.resources.Res
-import org.jetbrains.compose.resources.stringResource
 
 internal val LocalLaunchAnimationLoading = staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
 
@@ -62,7 +61,7 @@ internal fun LaunchAnimation(onFinished: () -> Unit) {
     if (composition != null) {
         Image(
             painter = rememberLottiePainter(composition, progress = { progress.value }),
-            contentDescription = stringResource(nuvio.composeapp.generated.resources.Res.string.app_brand_name),
+            contentDescription = "BotLab TV",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
@@ -91,7 +90,7 @@ internal fun BotLabIntroLottieHold() {
     if (composition != null) {
         Image(
             painter = rememberLottiePainter(composition, progress = { progress.value }),
-            contentDescription = stringResource(nuvio.composeapp.generated.resources.Res.string.app_brand_name),
+            contentDescription = "BotLab TV",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
