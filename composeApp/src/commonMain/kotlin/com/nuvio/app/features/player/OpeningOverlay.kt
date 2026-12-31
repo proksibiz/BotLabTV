@@ -1,11 +1,6 @@
 package com.nuvio.app.features.player
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,19 +11,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,16 +100,6 @@ internal fun OpeningOverlay(
 
         val overlayMaxWidth = maxWidth
         val overlayMaxHeight = maxHeight
-        val targetProgress = progress?.coerceIn(0f, 1f)
-        val animatedProgress by animateFloatAsState(
-            targetValue = targetProgress ?: 0f,
-            animationSpec = tween(
-                durationMillis = if ((targetProgress ?: 0f) >= 0.999f) 160 else 400,
-                easing = LinearEasing,
-            ),
-            label = "openingOverlayP2pProgress",
-        )
-        val progressActive = targetProgress != null
         Layout(
             modifier = Modifier
                 .fillMaxSize()
@@ -150,65 +132,7 @@ internal fun OpeningOverlay(
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val showHorizontalProgress = progressActive
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Crossfade(
-                        targetState = message?.takeIf { it.isNotBlank() },
-                        animationSpec = tween(260),
-                        label = "openingLoadingMessage",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp),
-                    ) { loadingMessage ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (loadingMessage != null) {
-                                Text(
-                                    text = loadingMessage,
-                                    color = Color.White.copy(alpha = 0.72f),
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 24.dp),
-                                )
-                            }
-                        }
-                    }
-                    AnimatedVisibility(visible = networkSpeed != null, enter = fadeIn(), exit = fadeOut()) {
-                        Text(
-                            text = networkSpeed.orEmpty(),
-                            color = Color.White.copy(alpha = 0.56f),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    if (showHorizontalProgress) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(240.dp)
-                                .height(4.dp)
-                                .background(
-                                    color = Color.White.copy(alpha = 0.2f),
-                                    shape = RoundedCornerShape(2.dp),
-                                ),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(animatedProgress)
-                                    .height(4.dp)
-                                    .background(
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        shape = RoundedCornerShape(2.dp),
-                                    ),
-                            )
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.height(0.dp))
             },
         ) { measurables, constraints ->
             val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
