@@ -71,7 +71,7 @@ jobs:
         run: |
           ARGS=""
           if [ -n "${{ inputs.version }}" ]; then ARGS="-Pnuvio.app.versionName=${{ inputs.version }}"; fi
-          ./gradlew :androidApp:assembleFullRelease ${ARGS} -PreleaseMinifyEnabled=false --stacktrace --no-daemon --max-workers=2
+          ./gradlew :androidApp:assembleFullRelease ${ARGS} -PreleaseMinifyEnabled=true --stacktrace --no-daemon --max-workers=2
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
