@@ -14,6 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.nuvio.app.R
 import coil3.compose.AsyncImage
 
 @Composable
@@ -23,7 +24,7 @@ actual fun BotLabLoadingAnimation(modifier: Modifier) {
     if (Build.VERSION.SDK_INT >= 28) {
         // True-alpha animated WebP decoded via Coil AnimatedImageDecoder (ImageDecoder) -> renders directly in Compose layer with transparency
         val uri = remember(context) {
-            Uri.parse("android.resource://" + context.packageName + "/raw/botlab_loading_alpha")
+            Uri.parse("android.resource://" + context.packageName + "/" + R.raw.botlab_loading_alpha)
         }
         AsyncImage(
             model = uri,
@@ -40,7 +41,7 @@ actual fun BotLabLoadingAnimation(modifier: Modifier) {
         ExoPlayer.Builder(appContext).build().apply {
             volume = 0f
             repeatMode = Player.REPEAT_MODE_ONE
-            val uri = Uri.parse("android.resource://" + appContext.packageName + "/raw/botlab_loading")
+            val uri = Uri.parse("android.resource://" + appContext.packageName + "/" + R.raw.botlab_loading)
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
             playWhenReady = true
