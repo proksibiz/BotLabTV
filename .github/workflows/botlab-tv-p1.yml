@@ -1,0 +1,85 @@
+name: BotLab TV P1 Build
+
+on:
+  push:
+    branches:
+      - botlab-tv-p1
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: botlab-tv-p1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Full debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Write local.properties
+        run: |
+          printf 'TRAKT_CLIENT_ID=ci-test\nTRAKT_CLIENT_SECRET=ci-test\n' > local.properties
+
+      - name: Assemble Full debug APK
+        run: |
+          ./gradlew -PprCi=true :app:assembleFullDebug --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" \
+            --max-workers=4 --no-build-cache
+
+      - name: Stage APK
+        id: stage
+        run: cp app/build/outputs/apk/full/debug/app-full-debug.apk "$RUNNER_TEMP/BotLabTV-P1.apk"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: BotLabTV-P1-APK
+          path: ${{ runner.temp }}/BotLabTV-P1.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish public prerelease APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/releases/tags/botlab-tv-p1" 2>/dev/null || true
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/botlab-tv-p1" 2>/dev/null || true
+          gh release create botlab-tv-p1 "$RUNNER_TEMP/BotLabTV-P1.apk" \
+            --repo "${{ github.repository }}" \
+            --target "$GITHUB_SHA" \
+            --title "BotLab TV P1 — dev build" \
+            --notes "P1 development APK (debug-signed, universal). Package: my.botlab.androidtv.p1" \
+            --prerelease
+
+      - name: Run selected unit tests
+        id: unit_tests
+        continue-on-error: true
+        run: |
+          ./gradlew -PprCi=true :app:testFullDebugUnitTest --continue --stacktrace \
+            --tests "com.nuvio.tv.core.streams.smart.*" \
+            --tests "com.nuvio.tv.ui.screens.livetv.*" \
+            --tests "com.nuvio.tv.ui.screens.player.EnhancedPlayerPolicyTest" \
+            --tests "com.nuvio.tv.core.player.StreamAutoPlaySelectorTest" \
+            --tests "com.nuvio.tv.ui.screens.player.LivePlaybackUiPolicyTest" \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" \
+            --max-workers=4
+
+      - name: Unit test summary
+        if: always()
+        run: |
+          python3 .github/scripts/test-results.py >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          echo "Selected unit tests outcome: ${{ steps.unit_tests.outcome }}" >> "$GITHUB_STEP_SUMMARY"

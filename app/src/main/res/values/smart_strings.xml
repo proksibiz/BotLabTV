@@ -1,0 +1,7 @@
+<resources>
+    <string name="smart_stream_mode">Smart Auto-Play</string>
+    <string name="smart_stream_mode_desc">Compare allowed sources for this TV, network and preferred audio language. Pick manually if none match.</string>
+    <string name="smart_stream_essential_desc">Choose manually, play the first stream or use Smart Auto-Play.</string>
+    <string name="smart_stream_best_match">Best Match</string>
+    <string name="smart_stream_reuse_desc">Smart Auto-Play compares fresh results instead of reusing a saved link.</string>
+</resources>
