@@ -57,8 +57,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          if gh release view botlab-tv-p1 --repo "$REPO" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$REPO/git/refs/tags/botlab-tv-p1" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          if gh api "repos/$REPO/releases" --jq '.[].tag_name' | grep -qx botlab-tv-p1; then
+            gh api -X PATCH "repos/$REPO/git/refs/tags/botlab-tv-p1" -f sha="$GITHUB_SHA" -F force=true >/dev/null \
+              || gh api -X POST "repos/$REPO/git/refs" -f ref=refs/tags/botlab-tv-p1 -f sha="$GITHUB_SHA" >/dev/null
+            gh api -X PATCH "repos/$REPO/releases/$(gh api "repos/$REPO/releases" --jq '.[] | select(.tag_name=="botlab-tv-p1") | .id' | head -1)" \
+              -F draft=false -F prerelease=true >/dev/null
             gh release upload botlab-tv-p1 "$RUNNER_TEMP/BotLabTV-P1.apk" --repo "$REPO" --clobber
             gh release edit botlab-tv-p1 --repo "$REPO" --notes "P1 development APK (debug-signed, universal). Package: my.botlab.androidtv.p1. Commit: $GITHUB_SHA"
           else
