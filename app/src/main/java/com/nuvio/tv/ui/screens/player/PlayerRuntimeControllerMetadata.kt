@@ -72,11 +72,18 @@ internal fun PlayerRuntimeController.applyMetaDetails(meta: Meta) {
     _uiState.update { state ->
         state.copy(
             description = description ?: state.description,
+            // Pause overlay shows the title logo; navigation often arrives without one.
+            logo = state.logo ?: meta.logo?.takeIf { it.isNotBlank() } ?: imdbLogoFallback(meta.id),
             castMembers = if (meta.castMembers.isNotEmpty()) meta.castMembers else state.castMembers,
             isNextEpisodeMetadataResolved = true
         )
     }
 }
+
+/** Same title-logo artwork Stremio addons use, keyed by IMDb id. Coil falls back to text on 404. */
+internal fun imdbLogoFallback(id: String?): String? =
+    id?.substringBefore(':')?.takeIf { Regex("tt\\d{5,10}").matches(it) }
+        ?.let { "https://images.metahub.space/logo/medium/$it/img" }
 
 internal fun PlayerRuntimeController.resolveDescription(meta: Meta): String? {
     val type = contentType

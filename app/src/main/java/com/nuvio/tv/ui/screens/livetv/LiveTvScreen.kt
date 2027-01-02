@@ -77,7 +77,7 @@ internal fun LiveTvScreen(
     LaunchedEffect(state.owner?.profile, state.source) {
         if (editingOwner != state.owner) {
             editingOwner = state.owner
-            editPlaylist = if (state.source?.document == true) "" else state.source?.playlist.orEmpty()
+            editPlaylist = if (state.source?.document == true || state.source?.managed == true) "" else state.source?.playlist.orEmpty()
             editGuide = state.source?.guide.orEmpty()
         }
     }
@@ -121,7 +121,9 @@ internal fun LiveTvScreen(
                         onClick = { tab = index },
                         colors = ButtonDefaults.colors(
                             containerColor = if (tab == index) NuvioTheme.colors.FocusBackground else Color(0xD9232730),
-                            contentColor = NuvioTheme.colors.TextPrimary
+                            contentColor = NuvioTheme.colors.TextPrimary,
+                            focusedContainerColor = Color.White,
+                            focusedContentColor = Color.Black
                         )
                     ) { Text(label) }
                 }
@@ -131,7 +133,7 @@ internal fun LiveTvScreen(
         when (tab) {
             0 -> when (state.status) {
                 LoadStatus.LOADING -> Notice("Loading playlist…", null, null)
-                LoadStatus.UNSET -> Notice("Set up Live TV", "Add an M3U playlist URL or file to start watching.", "Open Sources") { tab = 2 }
+                LoadStatus.UNSET -> Notice("Set up Live TV", "Install your BotLab addon to load Live TV and the guide automatically, or add an M3U playlist in Sources.", "Open Sources") { tab = 2 }
                 LoadStatus.ERROR -> Notice("Could not load playlist", "Check the playlist address or network, then try again.", "Retry") {
                     state.owner?.let { viewModel.reload(it) }
                 }
@@ -175,6 +177,7 @@ internal fun LiveTvScreen(
                 playlist = editPlaylist, onPlaylist = { editPlaylist = it },
                 guide = editGuide, onGuide = { editGuide = it },
                 document = state.source?.document == true,
+                managed = state.source?.managed == true,
                 owner = state.owner,
                 onSaveUrl = {
                     state.owner?.let { owner -> viewModel.save(owner, LiveSource(editPlaylist.trim(), editGuide.trim())) }
@@ -195,7 +198,9 @@ private fun GroupChip(label: String, count: Int, selected: Boolean, onClick: () 
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.colors(
             containerColor = if (selected) NuvioTheme.colors.FocusBackground else Color(0xD9232730),
-            contentColor = NuvioTheme.colors.TextPrimary
+            contentColor = NuvioTheme.colors.TextPrimary,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color.Black
         )
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -300,7 +305,7 @@ private fun GuidePage(state: LiveState, groups: List<LiveChannel>, onPlay: (Live
 private fun SourcesPage(
     playlist: String, onPlaylist: (String) -> Unit,
     guide: String, onGuide: (String) -> Unit,
-    document: Boolean, owner: LiveOwner?,
+    document: Boolean, managed: Boolean, owner: LiveOwner?,
     onSaveUrl: () -> Unit, onPickFile: (android.net.Uri) -> Unit, onRemove: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -308,6 +313,7 @@ private fun SourcesPage(
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Playlist & TV guide", style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary)
         Text("Saved only to the active profile on this TV. Source URLs are never printed in logs.", style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
+        if (managed) Text("Using your BotLab account playlist and TV guide (from the installed BotLab addon). Save a URL or file below to override it; Remove returns to the account playlist.", color = NuvioTheme.colors.TextSecondary, style = MaterialTheme.typography.bodySmall)
         Text("M3U playlist URL", color = NuvioTheme.colors.TextPrimary)
         BasicTextField(
             value = playlist, onValueChange = onPlaylist, singleLine = true,

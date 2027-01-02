@@ -351,7 +351,7 @@ class PlayerRuntimeController(
             releaseYear = year,
             contentType = contentType,
             backdrop = backdrop,
-            logo = logo,
+            logo = logo ?: imdbLogoFallback(contentId),
             showLoadingOverlay = true,
             currentSeason = currentSeason,
             currentEpisode = currentEpisode,

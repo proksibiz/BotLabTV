@@ -3079,8 +3079,8 @@ private fun PlayerControlsOverlay(
                     },
                 scale = IconButtonDefaults.scale(focusedScale = 1f),
                 colors = IconButtonDefaults.colors(
-                    containerColor = Color.Transparent, focusedContainerColor = Color.Transparent,
-                    contentColor = Color.White, focusedContentColor = Color.White
+                    containerColor = Color.Transparent, focusedContainerColor = Color.White,
+                    contentColor = Color.White, focusedContentColor = Color.Black
                 ),
                 shape = IconButtonDefaults.shape(shape = CircleShape)
             ) {
@@ -3254,7 +3254,10 @@ private fun PlayerControlsOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    // dockFocus is the DOWN target of the seek bar (VOD) and play button (Live).
+                    // It must be attached, otherwise requestFocus() fails and D-pad DOWN is swallowed.
                     modifier = Modifier.weight(1f, fill = false).playerGlass()
+                        .focusRequester(dockFocus)
                         .focusGroup()
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 8.dp, vertical = 5.dp),
@@ -3742,11 +3745,7 @@ private fun ProgressBar(
                         }
                         KeyEvent.KEYCODE_DPAD_DOWN -> {
                             if (downFocusRequester != null) {
-                                try {
-                                    downFocusRequester.requestFocus()
-                                } catch (_: Exception) {
-                                }
-                                true
+                                runCatching { downFocusRequester.requestFocus(); true }.getOrDefault(false)
                             } else {
                                 false
                             }

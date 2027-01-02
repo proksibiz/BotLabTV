@@ -19,15 +19,28 @@ data class LiveChannel(
     override fun toString() = "LiveChannel(id=$id)"
 }
 
-internal data class LiveSource(val playlist: String, val guide: String, val document: Boolean = false) {
+internal data class LiveSource(
+    val playlist: String,
+    val guide: String,
+    val document: Boolean = false,
+    /** Derived from the installed BotLab addon. Never persisted, so a personal source always wins. */
+    val managed: Boolean = false
+) {
     fun valid(): Boolean {
         val validSource = if (document) playlist.startsWith("content://") else webUrl(playlist) != null
         return validSource && (guide.isBlank() || webUrl(guide) != null)
     }
 
     fun guideFor(embedded: String?): String? = guide.takeIf { it.isNotBlank() } ?: embedded
-    override fun toString() = "LiveSource(document=$document)"
+    override fun toString() = "LiveSource(document=$document, managed=$managed)"
 }
+
+private val botlabAddonUrl = Regex("""^https://tv\.botlab\.my/tv/([A-Za-z0-9_-]{8,120})(?:/manifest\.json)?/?$""", RegexOption.IGNORE_CASE)
+
+/** First enabled BotLab account addon gives the account's Live TV playlist; its header carries the EPG URL. */
+internal fun botlabLivePlaylist(enabledAddonUrls: List<String>): String? =
+    enabledAddonUrls.firstNotNullOfOrNull { botlabAddonUrl.matchEntire(it.trim())?.groupValues?.get(1) }
+        ?.let { "https://tv.botlab.my/tv-live/$it.m3u" }
 
 internal class LivePlaylist(val channels: List<LiveChannel>, val guideUrl: String?)
 

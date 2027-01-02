@@ -6,6 +6,8 @@ import com.nuvio.tv.core.auth.AuthManager
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.domain.model.AuthState
 import com.nuvio.tv.domain.model.ServerConfiguration
+import com.nuvio.tv.domain.model.enabledAddons
+import com.nuvio.tv.domain.repository.AddonRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,23 +48,32 @@ internal class LiveTvViewModel @Inject constructor(
     private val profiles: ProfileManager,
     private val auth: AuthManager,
     configuration: ServerConfiguration,
-    private val repository: LiveTvRepository
+    private val repository: LiveTvRepository,
+    addons: AddonRepository
 ) : ViewModel() {
     private val server = configuration.backendUrl
     private val current = MutableStateFlow(LiveState())
     val state = current.asStateFlow()
     private var request: Job? = null
+    /** Playlist derived from the installed BotLab addon; follows addon sync/reload/reorder. */
+    @Volatile private var accountPlaylist: String? = null
 
     init {
         viewModelScope.launch {
-            combine(profiles.resolvedActiveProfileId, auth.authState) { profile, account ->
-                ownerFor(profile, account, server)
-            }.distinctUntilChanged().collect { owner ->
-                request?.cancel()
-                LiveChannelSession.clear()
-                current.value = LiveState(owner)
-                if (owner != null) reload(owner)
-            }
+            combine(
+                combine(profiles.resolvedActiveProfileId, auth.authState) { profile, account ->
+                    ownerFor(profile, account, server)
+                },
+                addons.getInstalledAddons().map { list -> botlabLivePlaylist(list.enabledAddons().map { it.baseUrl }) }
+            ) { owner, playlist -> owner to playlist }
+                .distinctUntilChanged()
+                .collect { (owner, playlist) ->
+                    accountPlaylist = playlist
+                    request?.cancel()
+                    LiveChannelSession.clear()
+                    current.value = LiveState(owner)
+                    if (owner != null) reload(owner)
+                }
         }
     }
 
@@ -81,7 +93,7 @@ internal class LiveTvViewModel @Inject constructor(
                 val source = withContext(Dispatchers.IO) {
                     if (save) repository.save(owner, draft) { isCurrent(owner) }
                     repository.read(owner)
-                }
+                } ?: accountPlaylist?.let { LiveSource(it, "", managed = true) }
                 if (!isCurrent(owner)) return@launch
                 if (source == null) {
                     current.value = LiveState(owner, LoadStatus.UNSET)
