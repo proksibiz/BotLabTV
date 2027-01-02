@@ -55,18 +55,23 @@ jobs:
       - name: Publish public prerelease APK
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          gh api -X DELETE "repos/${{ github.repository }}/releases/tags/botlab-tv-p1" 2>/dev/null || true
-          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/botlab-tv-p1" 2>/dev/null || true
-          gh release create botlab-tv-p1 "$RUNNER_TEMP/BotLabTV-P1.apk" \
-            --repo "${{ github.repository }}" \
-            --target "$GITHUB_SHA" \
-            --title "BotLab TV P1 — dev build" \
-            --notes "P1 development APK (debug-signed, universal). Package: my.botlab.androidtv.p1" \
-            --prerelease
+          if gh release view botlab-tv-p1 --repo "$REPO" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$REPO/git/refs/tags/botlab-tv-p1" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release upload botlab-tv-p1 "$RUNNER_TEMP/BotLabTV-P1.apk" --repo "$REPO" --clobber
+            gh release edit botlab-tv-p1 --repo "$REPO" --notes "P1 development APK (debug-signed, universal). Package: my.botlab.androidtv.p1. Commit: $GITHUB_SHA"
+          else
+            gh release create botlab-tv-p1 "$RUNNER_TEMP/BotLabTV-P1.apk" \
+              --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "BotLab TV P1 — dev build" \
+              --notes "P1 development APK (debug-signed, universal). Package: my.botlab.androidtv.p1. Commit: $GITHUB_SHA" \
+              --prerelease
+          fi
 
       - name: Run selected unit tests
         id: unit_tests
+        if: always() && steps.stage.outcome == 'success'
         continue-on-error: true
         run: |
           ./gradlew -PprCi=true :app:testFullDebugUnitTest --continue --stacktrace \
@@ -75,6 +80,7 @@ jobs:
             --tests "com.nuvio.tv.ui.screens.player.EnhancedPlayerPolicyTest" \
             --tests "com.nuvio.tv.core.player.StreamAutoPlaySelectorTest" \
             --tests "com.nuvio.tv.ui.screens.player.LivePlaybackUiPolicyTest" \
+            --tests "com.nuvio.tv.ui.screens.player.ImdbLogoFallbackTest" \
             -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" \
             --max-workers=4
 
